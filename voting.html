@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Lexicon International School Student Elections</title>
+    <!-- Use Tailwind CSS for a modern, responsive design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container {
+            max-width: 1000px;
+            margin: auto;
+            padding: 2rem;
+        }
+        .candidate-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .candidate-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .vote-button {
+            transition: background-color 0.2s;
+        }
+        .vote-button:hover {
+            filter: brightness(1.1);
+        }
+        .progress-bar {
+            transition: width 0.5s ease-in-out;
+        }
+        .modal {
+            display: none;
+        }
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+        .modal-content {
+            animation: slide-down 0.3s ease-out;
+        }
+        @keyframes slide-down {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        /* Hide voting sections and buttons by default */
+        #voting-content, #results-container, #blockchain-container, #admin-login-form {
+            display: none;
+        }
+        /* Tab styling */
+        .tab-button {
+            padding: 1rem 2rem;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .tab-button.active {
+            color: #1e40af;
+            border-color: #3b82f6;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center">
+
+    <div class="container bg-white rounded-xl shadow-lg p-8 my-8">
+
+        <!-- Header Section -->
+        <header class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold text-blue-900 mb-2">The Lexicon International School</h1>
+            <h2 class="text-2xl font-bold text-gray-700">Student Elections 2024-2025</h2>
+            <p id="countdown" class="text-xl font-medium text-gray-500 mt-4">Voting is now open!</p>
+        </header>
+
+        <!-- Tab Navigation -->
+        <div id="tab-nav" class="flex justify-center border-b border-gray-200 mb-8">
+            <button id="voter-form-tab" class="tab-button text-gray-600 active" onclick="showTab('voter-form')">Voter ID</button>
+            <button id="voting-content-tab" class="tab-button text-gray-600" onclick="showTab('voting-content')">Vote</button>
+            <button id="results-container-tab" class="tab-button text-gray-600 hidden" onclick="showTab('results-container')">Results</button>
+            <button id="blockchain-container-tab" class="tab-button text-gray-600 hidden" onclick="showTab('blockchain-container')">Blockchain</button>
+            <button id="admin-login-tab" class="tab-button text-red-600" onclick="showTab('admin-login-form')">Admin Login</button>
+            <button id="logout-btn" class="tab-button text-yellow-500 hidden" onclick="logout()">Logout</button>
+        </div>
+
+        <!-- Tab Content Containers -->
+        <div id="tab-content">
+            <!-- Voter ID Form Section -->
+            <div id="voter-form" class="bg-gray-50 rounded-lg p-8 shadow-inner mb-8 block">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Voter Identification</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label for="student-name" class="block text-gray-700 font-medium mb-1">Name</label>
+                        <input type="text" id="student-name" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="student-surname" class="block text-gray-700 font-medium mb-1">Surname</label>
+                        <input type="text" id="student-surname" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="student-id" class="block text-gray-700 font-medium mb-1">Student ID</label>
+                        <input type="text" id="student-id" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="e.g., 123">
+                    </div>
+                    <div>
+                        <label for="student-class" class="block text-gray-700 font-medium mb-1">Class</label>
+                        <select id="student-class" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="" disabled selected>Select your class</option>
+                            <option value="6th">6th</option>
+                            <option value="7th">7th</option>
+                            <option value="8th">8th</option>
+                            <option value="9th">9th</option>
+                            <option value="10th">10th</option>
+                            <option value="11th">11th</option>
+                            <option value="12th">12th</option>
+                        </select>
+                    </div>
+                    <div class="text-center pt-4">
+                        <button id="proceed-to-vote-btn" class="vote-button bg-green-600 text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-green-700 transition duration-300">Proceed to Vote</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Admin Login Section -->
+            <div id="admin-login-form" class="bg-red-50 rounded-lg p-8 shadow-inner mb-8 block">
+                <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Admin Login</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label for="admin-username" class="block text-gray-700 font-medium mb-1">Username</label>
+                        <input type="text" id="admin-username" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+                    <div>
+                        <label for="admin-password" class="block text-gray-700 font-medium mb-1">Password</label>
+                        <input type="password" id="admin-password" class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500">
+                    </div>
+                    <div class="text-center pt-4">
+                        <button id="admin-login-btn" class="vote-button bg-red-600 text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-red-700 transition duration-300">Login</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Voting Sections -->
+            <div id="voting-content" class="container bg-white rounded-xl shadow-lg p-8 my-8">
+                <div id="voting-sections">
+                    <!-- JavaScript will populate these sections dynamically -->
+                </div>
+                 <div id="action-buttons" class="flex flex-col sm:flex-row items-center justify-center mt-12 space-y-4 sm:space-y-0 sm:space-x-4">
+                    <button id="submit-vote-btn" class="vote-button bg-blue-600 text-white font-semibold py-3 px-8 rounded-full shadow-lg hover:bg-blue-700 transition duration-300">Submit My Vote</button>
+                </div>
+            </div>
+
+            <!-- Results Section -->
+            <div id="results-container" class="results-container container bg-white rounded-xl shadow-lg p-8 my-8 mt-4">
+                <h2 class="text-3xl font-bold text-center text-blue-900 mb-6">Election Results</h2>
+                <div id="results-content">
+                    <!-- Results will be displayed here -->
+                </div>
+            </div>
+            
+            <!-- Blockchain History Section -->
+            <div id="blockchain-container" class="blockchain-container container bg-white rounded-xl shadow-lg p-8 my-8 mt-4">
+                <h2 class="text-3xl font-bold text-center text-blue-900 mb-6">Voting History (Blockchain)</h2>
+                <div id="blockchain-history">
+                    <!-- Blockchain history will be displayed here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Modal for Messages -->
+    <div id="message-modal" class="modal fixed inset-0 z-50">
+        <div class="modal-overlay absolute w-full h-full bg-gray-900 opacity-50"></div>
+        <div class="modal-content bg-white w-full max-w-sm mx-auto rounded-lg shadow-xl z-50 overflow-y-auto">
+            <div class="p-6">
+                <h3 id="modal-title" class="text-xl font-bold text-gray-900 mb-4"></h3>
+                <p id="modal-message" class="text-gray-700 mb-6"></p>
+                <div class="flex justify-end">
+                    <button id="close-modal-btn" class="px-6 py-2 bg-blue-600 text-white rounded-full shadow hover:bg-blue-700 focus:outline-none">OK</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Define the candidate data, organized by position
+        const candidates = {
+            'head-boy': [
+                { name: 'Aarav Panda', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Aarav' },
+                { name: 'Ranvijay Soni', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Ranvijay' }
+            ],
+            'head-girl': [
+                { name: 'Avika Nair', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Avika' },
+                { name: 'Megha Devnath', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Megha' }
+            ],
+            'maroon-house-captain': [
+                { name: 'Vrishin Sabade', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Vrishin' },
+                { name: 'Tejas Patro', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Tejas' }
+            ],
+            'green-house-captain': [
+                { name: 'Riya Kand', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Riya' },
+                { name: 'Akshara Joshi', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Akshara' }
+            ],
+            'blue-house-captain': [
+                { name: 'Ishan Patil', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Ishan' },
+                { name: 'Sahil Shaikh', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Sahil' }
+            ],
+            'orange-house-captain': [
+                { name: 'Raj Awanthankar', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Raj' },
+                { name: 'Abhyudaya Rawat', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Abhyudaya' }
+            ],
+            'cultural-captain': [
+                { name: 'Kavita Prajapat', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Kavita' },
+                { name: 'Manan Agarwal', votes: 0, image: 'https://placehold.co/150x150/FFEA00/000?text=Manan' }
+            ]
+        };
+        
+        let hasVoted = false;
+        let isAdmin = false; // New state variable for admin
+        const selectedVotes = {};
+        const votedStudentIds = new Set(); // Store student IDs that have already voted
+        
+        // Admin credentials for demonstration purposes
+        const adminCredentials = {
+            username: 'admin',
+            password: 'password123'
+        };
+
+        // --- SIMULATED BLOCKCHAIN IMPLEMENTATION ---
+
+        /**
+         * A simple, non-secure hash function for demonstration.
+         * In a real-world scenario, you would use a cryptographic hash like SHA-256.
+         */
+        function simpleHash(input) {
+            let hash = 0;
+            for (let i = 0; i < input.length; i++) {
+                const char = input.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash |= 0; // Convert to 32bit integer
+            }
+            // Return a positive hexadecimal representation
+            return (hash >>> 0).toString(16);
+        }
+
+        /**
+         * Represents a single block in our blockchain.
+         */
+        class Block {
+            constructor(timestamp, data, previousHash = '') {
+                this.timestamp = timestamp;
+                this.data = data;
+                this.previousHash = previousHash;
+                this.hash = this.calculateHash();
+            }
+
+            calculateHash() {
+                return simpleHash(this.previousHash + this.timestamp + JSON.stringify(this.data));
+            }
+        }
+
+        /**
+         * Represents the blockchain itself.
+         */
+        class Blockchain {
+            constructor() {
+                this.chain = [this.createGenesisBlock()];
+            }
+
+            createGenesisBlock() {
+                return new Block(Date.now(), "Genesis Block", "0");
+            }
+
+            getLatestBlock() {
+                return this.chain[this.chain.length - 1];
+            }
+
+            addBlock(newBlock) {
+                newBlock.previousHash = this.getLatestBlock().hash;
+                newBlock.hash = newBlock.calculateHash();
+                this.chain.push(newBlock);
+            }
+        }
+
+        // Create a new blockchain instance
+        const studentElectionBlockchain = new Blockchain();
+
+        // --- END OF BLOCKCHAIN IMPLEMENTATION ---
+        
+        // Function to show the modal with a specific message
+        function showModal(title, message) {
+            const messageModal = document.getElementById('message-modal');
+            const modalTitle = document.getElementById('modal-title');
+            const modalMessage = document.getElementById('modal-message');
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            // Add classes to display the modal
+            messageModal.classList.add('flex', 'items-center', 'justify-center', 'p-4');
+            messageModal.classList.remove('modal'); // Remove the class that hides it
+        }
+
+        // Function to close the modal
+        function closeModal() {
+            const messageModal = document.getElementById('message-modal');
+            // Remove display classes to hide the modal
+            messageModal.classList.add('modal');
+            messageModal.classList.remove('flex', 'items-center', 'justify-center', 'p-4');
+        }
+
+        // Global function to handle candidate selection
+        window.selectCandidate = (position, candidateIndex) => {
+            const radios = document.querySelectorAll(`[id^="radio-${position}"]`);
+            radios.forEach(radio => radio.classList.remove('bg-blue-500', 'border-blue-500'));
+            
+            const selectedRadio = document.getElementById(`radio-${position}-${candidateIndex}`);
+            selectedRadio.classList.add('bg-blue-500', 'border-blue-500');
+            
+            selectedVotes[position] = candidateIndex;
+        };
+        
+        // Function to display results
+        function displayResults() {
+            const resultsContent = document.getElementById('results-content');
+            resultsContent.innerHTML = ''; // Clear previous results
+            
+            for (const position in candidates) {
+                const positionName = position.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                const totalVotes = candidates[position].reduce((sum, c) => sum + c.votes, 0);
+
+                // Find the winner(s)
+                let winner = null;
+                let maxVotes = -1;
+                candidates[position].forEach(c => {
+                    if (c.votes > maxVotes) {
+                        maxVotes = c.votes;
+                        winner = c;
+                    }
+                });
+
+                const sectionHtml = `
+                    <div class="mb-8 p-6 bg-gray-50 rounded-lg shadow-inner">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-4">${positionName} Results</h3>
+                        ${candidates[position].map(candidate => {
+                            const percentage = totalVotes > 0 ? (candidate.votes / totalVotes) * 100 : 0;
+                            const isWinner = winner && candidate.name === winner.name;
+                            const winnerBadge = isWinner ? `<span class="ml-2 px-3 py-1 bg-green-500 text-white text-xs font-bold rounded-full">WINNER</span>` : '';
+                            return `
+                                <div class="mb-4">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <p class="font-medium text-gray-900">${candidate.name}${winnerBadge}</p>
+                                        <p class="text-sm text-gray-600">${candidate.votes} votes (${percentage.toFixed(1)}%)</p>
+                                    </div>
+                                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                        <div class="bg-blue-600 h-2.5 rounded-full progress-bar" style="width: ${percentage}%;"></div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                `;
+                resultsContent.innerHTML += sectionHtml;
+            }
+        }
+
+        // Function to display the blockchain history with a more compact vote data section
+        function displayBlockchainHistory() {
+            const blockchainHistoryDiv = document.getElementById('blockchain-history');
+            blockchainHistoryDiv.innerHTML = ''; // Clear previous content
+            studentElectionBlockchain.chain.forEach((block, index) => {
+                let voteDataHtml = '';
+                // Iterate through the vote data and format it
+                for (const [key, value] of Object.entries(block.data)) {
+                    if (key === 'voter') {
+                        // For the voter data, create a single, compact line
+                        voteDataHtml += `
+                            <li><strong>Voter:</strong> ${value.name} ${value.surname} (ID: ${value.id}, Class: ${value.class})</li>
+                        `;
+                    } else {
+                        // For vote selections, keep it as a simple list item
+                        voteDataHtml += `
+                            <li><strong>${key.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase())}:</strong> ${value}</li>
+                        `;
+                    }
+                }
+
+                const blockHtml = `
+                    <div class="bg-gray-50 rounded-lg p-6 mb-4 shadow-md">
+                        <h4 class="font-bold text-lg text-blue-800 mb-2">Block #${index}</h4>
+                        <p class="text-sm text-gray-700"><strong>Hash:</strong> ${block.hash}</p>
+                        <p class="text-sm text-gray-700"><strong>Previous Hash:</strong> ${block.previousHash}</p>
+                        <p class="text-sm text-gray-700"><strong>Timestamp:</strong> ${new Date(block.timestamp).toLocaleString()}</p>
+                        <div class="mt-2 p-3 bg-white rounded-md border border-gray-200">
+                            <p class="font-semibold text-gray-800">Vote Data:</p>
+                            <ul class="list-disc list-inside text-sm text-gray-600">
+                                ${voteDataHtml}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+                blockchainHistoryDiv.innerHTML += blockHtml;
+            });
+        }
+        
+        // Global function to reset the app state
+        window.logout = () => {
+            hasVoted = false; // Reset the vote flag
+            isAdmin = false; // Reset the admin flag
+            
+            const studentNameInput = document.getElementById('student-name');
+            const studentSurnameInput = document.getElementById('student-surname');
+            const studentIdInput = document.getElementById('student-id');
+            const studentClassInput = document.getElementById('student-class');
+            const adminUsernameInput = document.getElementById('admin-username');
+            const adminPasswordInput = document.getElementById('admin-password');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            // Clear all input fields and selections
+            studentNameInput.value = '';
+            studentSurnameInput.value = '';
+            studentIdInput.value = '';
+            studentClassInput.value = '';
+            adminUsernameInput.value = '';
+            adminPasswordInput.value = '';
+            
+            // Clear selected votes object
+            for(const key in selectedVotes) {
+                delete selectedVotes[key];
+            }
+
+            // Remove the selection highlight from all candidates
+            document.querySelectorAll('.candidate-card div[id^="radio-"]').forEach(radio => {
+                radio.classList.remove('bg-blue-500', 'border-blue-500');
+            });
+            
+            // Hide admin tabs and logout button
+            document.getElementById('results-container-tab').classList.add('hidden');
+            document.getElementById('blockchain-container-tab').classList.add('hidden');
+            document.getElementById('admin-login-tab').classList.remove('hidden');
+            logoutBtn.classList.add('hidden');
+
+            // Switch back to the voter form tab
+            showTab('voter-form');
+
+            showModal('Logged Out', 'You have successfully logged out. You can now enter new details to vote again.');
+        };
+
+        // Function to show a specific tab and hide others
+        window.showTab = (tabId) => {
+            // Hide all content containers
+            const voterForm = document.getElementById('voter-form');
+            const votingContent = document.getElementById('voting-content');
+            const resultsContainer = document.getElementById('results-container');
+            const blockchainContainer = document.getElementById('blockchain-container');
+            const adminForm = document.getElementById('admin-login-form');
+            const actionButtons = document.getElementById('action-buttons');
+            
+            // It's a good practice to check if elements exist before using them
+            if (voterForm) voterForm.style.display = 'none';
+            if (votingContent) votingContent.style.display = 'none';
+            if (resultsContainer) resultsContainer.style.display = 'none';
+            if (blockchainContainer) blockchainContainer.style.display = 'none';
+            if (adminForm) adminForm.style.display = 'none';
+            if (actionButtons) {
+                actionButtons.style.display = 'none';
+            }
+
+            // Deactivate all tab buttons
+            document.querySelectorAll('.tab-button').forEach(tab => tab.classList.remove('active'));
+
+            // Show the selected container and activate the tab
+            const contentContainer = document.getElementById(tabId);
+            if (contentContainer) {
+                contentContainer.style.display = 'block';
+            }
+            
+            const tabButton = document.getElementById(tabId + '-tab');
+            if (tabButton) {
+                tabButton.classList.add('active');
+            }
+            
+            // Show action buttons only on the voting page
+            if (tabId === 'voting-content') {
+                if (actionButtons) {
+                    actionButtons.style.display = 'flex';
+                }
+            }
+
+            // If showing results or blockchain, display the content
+            if (tabId === 'results-container') {
+                displayResults();
+            } else if (tabId === 'blockchain-container') {
+                displayBlockchainHistory();
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // HTML elements
+            const studentNameInput = document.getElementById('student-name');
+            const studentSurnameInput = document.getElementById('student-surname');
+            const studentIdInput = document.getElementById('student-id');
+            const studentClassInput = document.getElementById('student-class');
+            const proceedToVoteBtn = document.getElementById('proceed-to-vote-btn');
+            const votingSections = document.getElementById('voting-sections');
+            const submitVoteBtn = document.getElementById('submit-vote-btn');
+            const closeModalBtn = document.getElementById('close-modal-btn');
+            const adminUsernameInput = document.getElementById('admin-username');
+            const adminPasswordInput = document.getElementById('admin-password');
+            const adminLoginBtn = document.getElementById('admin-login-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+
+            closeModalBtn.addEventListener('click', closeModal);
+
+            // Function to render candidate sections
+            function renderCandidates() {
+                votingSections.innerHTML = ''; // Clear previous content
+                for (const position in candidates) {
+                    const positionName = position.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                    const sectionHtml = `
+                        <div class="mb-8 p-6 bg-gray-50 rounded-lg shadow-inner">
+                            <h3 class="text-2xl font-bold text-gray-800 mb-4">${positionName}</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                                ${candidates[position].map((candidate, index) => `
+                                    <div class="candidate-card bg-white rounded-lg p-4 shadow-md flex items-center space-x-4 cursor-pointer" onclick="selectCandidate('${position}', ${index})">
+                                        <img src="${candidate.image}" alt="${candidate.name}" class="w-16 h-16 rounded-full object-cover">
+                                        <div class="flex-grow">
+                                            <p class="font-semibold text-lg text-gray-900">${candidate.name}</p>
+                                            <p class="text-sm text-gray-500">${positionName} Candidate</p>
+                                        </div>
+                                        <div id="radio-${position}-${index}" class="w-6 h-6 rounded-full border-2 border-gray-400"></div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    `;
+                    votingSections.innerHTML += sectionHtml;
+                }
+            }
+            
+            // Handle voter ID form submission
+            proceedToVoteBtn.addEventListener('click', () => {
+                const studentName = studentNameInput.value.trim();
+                const studentSurname = studentSurnameInput.value.trim();
+                const studentId = studentIdInput.value.trim();
+                const studentClass = studentClassInput.value;
+
+                // Validate inputs
+                if (!studentName || !studentSurname) {
+                    showModal('Incomplete Information', 'Please enter both your name and surname.');
+                    return;
+                }
+                if (studentId.length !== 3 || isNaN(studentId)) {
+                    showModal('Invalid Student ID', 'Please enter a valid 3-digit student ID.');
+                    return;
+                }
+                if (!studentClass) {
+                    showModal('Incomplete Information', 'Please select your class.');
+                    return;
+                }
+
+                // Check if the student ID has already been used to vote
+                if (votedStudentIds.has(studentId)) {
+                    showModal('Already Voted', 'This Student ID has already been used to vote. You can only vote once per ID.');
+                    return;
+                }
+                
+                // Render candidates and show the voting tab
+                renderCandidates();
+                showTab('voting-content');
+            });
+
+            // Handle admin login submission
+            adminLoginBtn.addEventListener('click', () => {
+                const username = adminUsernameInput.value;
+                const password = adminPasswordInput.value;
+
+                if (username === adminCredentials.username && password === adminCredentials.password) {
+                    isAdmin = true;
+                    // Hide admin login tab and show results/blockchain tabs
+                    document.getElementById('admin-login-tab').classList.add('hidden');
+                    document.getElementById('results-container-tab').classList.remove('hidden');
+                    document.getElementById('blockchain-container-tab').classList.remove('hidden');
+                    logoutBtn.classList.remove('hidden');
+                    showModal('Login Successful', 'You have successfully logged in as an administrator.');
+                    showTab('results-container'); // Redirect to results page
+                } else {
+                    showModal('Login Failed', 'Invalid username or password. Please try again.');
+                }
+            });
+
+            // Handle vote submission
+            submitVoteBtn.addEventListener('click', () => {
+                // Check if a vote has been cast for each position
+                const positions = Object.keys(candidates);
+                const allPositionsVoted = positions.every(pos => selectedVotes.hasOwnProperty(pos));
+
+                if (!allPositionsVoted) {
+                    showModal('Incomplete Vote', 'Please select a candidate for every position before submitting.');
+                    return;
+                }
+                
+                if (hasVoted) {
+                    showModal('Already Voted', 'You have already submitted your vote. Thank you!');
+                    return;
+                }
+
+                // Add votes to the candidates' tallies and create a blockchain block
+                const voteDetails = {
+                    voter: {
+                        name: studentNameInput.value,
+                        surname: studentSurnameInput.value,
+                        id: studentIdInput.value,
+                        class: studentClassInput.value
+                    }
+                };
+                for (const position in selectedVotes) {
+                    const candidateIndex = selectedVotes[position];
+                    candidates[position][candidateIndex].votes++;
+                    voteDetails[position] = candidates[position][candidateIndex].name;
+                }
+
+                // Create a new block with the voting data and add it to the blockchain
+                studentElectionBlockchain.addBlock(new Block(Date.now(), voteDetails));
+
+                // Add the student ID to the set of voted IDs
+                votedStudentIds.add(studentIdInput.value);
+
+                hasVoted = true;
+                showModal('Vote Submitted!', 'Your vote has been successfully submitted and recorded on the blockchain!');
+                
+                // Automatically switch to the results tab after voting
+                showTab('voter-form');
+            });
+
+            // Initialize the app by showing the voter form and disabling other tabs.
+            showTab('voter-form');
+        });
+    </script>
+
+</body>
+</html>
